@@ -159,6 +159,15 @@ export async function getSmtpCredentials(
   }
 }
 
+/**
+ * `Name <addr>` → `addr`. Discourse wraps `notification_email` in its own
+ * display name, so a sender that already carries one becomes an address the
+ * SMTP server rejects.
+ */
+function bareAddress(from: string): string {
+  return from.match(/<([^<>]+)>\s*$/)?.[1]?.trim() ?? from.trim()
+}
+
 function smtpEnv(smtp: T.SmtpValue | null): Record<string, string> {
   if (!smtp) return { DISCOURSE_SKIP_EMAIL_SETUP: '1' }
 
@@ -166,9 +175,15 @@ function smtpEnv(smtp: T.SmtpValue | null): Record<string, string> {
     DISCOURSE_SMTP_ADDRESS: smtp.host,
     DISCOURSE_SMTP_PORT: String(smtp.port),
     DISCOURSE_SMTP_USER_NAME: smtp.username,
-    DISCOURSE_NOTIFICATION_EMAIL: smtp.from,
-    DISCOURSE_SMTP_ENABLE_START_TLS: String(smtp.security === 'starttls'),
-    DISCOURSE_SMTP_FORCE_TLS: String(smtp.security === 'tls'),
+    DISCOURSE_NOTIFICATION_EMAIL: bareAddress(smtp.from),
+  }
+  // Implicit TLS turns STARTTLS off by itself, so `tls` leaves the STARTTLS
+  // var unset: an explicit `false` beside it earns an admin-dashboard warning.
+  if (smtp.security === 'tls') {
+    env.DISCOURSE_SMTP_FORCE_TLS = 'true'
+  } else {
+    env.DISCOURSE_SMTP_ENABLE_START_TLS = String(smtp.security === 'starttls')
+    env.DISCOURSE_SMTP_FORCE_TLS = 'false'
   }
   if (smtp.password) env.DISCOURSE_SMTP_PASSWORD = smtp.password
   return env
