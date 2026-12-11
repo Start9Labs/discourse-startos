@@ -64,12 +64,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       ready: {
         display: null,
-        fn: async () => {
-          const { exitCode } = await pg.exec([
-            'pg_isready',
-            '-U',
-            POSTGRES_USER,
-          ])
+        fn: async (signal) => {
+          const { exitCode } = await pg.exec(
+            ['pg_isready', '-U', POSTGRES_USER],
+            { abort: signal },
+          )
           return exitCode === 0
             ? { result: 'success', message: null }
             : { result: 'starting', message: null }
@@ -82,8 +81,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       exec: { command: valkeyCommand() },
       ready: {
         display: null,
-        fn: async () => {
-          const res = await valkey.exec(['valkey-cli', 'ping'])
+        fn: async (signal) => {
+          const res = await valkey.exec(['valkey-cli', 'ping'], {
+            abort: signal,
+          })
           return res.stdout.toString().trim() === 'PONG'
             ? { result: 'success', message: null }
             : { result: 'starting', message: null }
@@ -102,9 +103,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
       ready: {
         display: i18n('Web Interface'),
         gracePeriod: 180_000,
-        fn: async () => {
+        fn: async (signal) => {
           try {
-            const res = await fetch(`http://127.0.0.1:${uiPort}/srv/status`)
+            const res = await fetch(`http://127.0.0.1:${uiPort}/srv/status`, {
+              signal,
+            })
             return res.ok
               ? { result: 'success', message: i18n('The forum is ready') }
               : {

@@ -57,7 +57,7 @@ export function postgresSub(effects: T.Effects, name = 'postgres') {
     effects,
     { imageId: 'postgres' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'db',
+      volume: sdk.volumes.db,
       subpath: null,
       mountpoint: POSTGRES_MOUNTPOINT,
       readonly: false,
@@ -83,7 +83,7 @@ export function valkeySub(effects: T.Effects, name = 'valkey') {
     effects,
     { imageId: 'valkey' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'redis',
+      volume: sdk.volumes.redis,
       subpath: null,
       mountpoint: VALKEY_PATH,
       readonly: false,
@@ -94,13 +94,13 @@ export function valkeySub(effects: T.Effects, name = 'valkey') {
 
 export const appMounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'shared',
+    volume: sdk.volumes.shared,
     subpath: null,
     mountpoint: SHARED_PATH,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'assets',
+    volume: sdk.volumes.assets,
     subpath: 'public',
     mountpoint: ASSETS_PATH,
     readonly: false,
