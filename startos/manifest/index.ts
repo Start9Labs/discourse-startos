@@ -16,21 +16,17 @@ export const manifest = setupManifest({
       // Digest-pinned: the `-latest` tag is rebuilt in place from `main`, so
       // the name alone does not identify a schema level.
       source: {
-        dockerBuild: {
-          buildArgs: {
-            IMAGE:
-              'discourse/discourse:2026.12.0-latest@sha256:b2e8063c00b6e4cd69709358c45b20f6d6fe0fb6179dc33b0511227823e95ccb',
-          },
-        },
+        dockerTag:
+          'discourse/discourse:2027.1.0-latest@sha256:6bf36aed0d95c1ef1cbaa1a6445c02ae100782ea40dd9ae3be8b8b3e868e7e6b',
       },
       arch: ['x86_64', 'aarch64'],
     },
     postgres: {
-      source: { dockerTag: 'pgvector/pgvector:0.8.7-pg18' },
+      source: { dockerTag: 'pgvector/pgvector:1.0.0-pg18-bookworm' },
       arch: ['x86_64', 'aarch64'],
     },
     valkey: {
-      source: { dockerTag: 'valkey/valkey:9.2.0-alpine' },
+      source: { dockerTag: 'valkey/valkey:9.2.2-alpine' },
       arch: ['x86_64', 'aarch64'],
     },
   },

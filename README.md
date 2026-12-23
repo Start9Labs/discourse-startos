@@ -32,7 +32,7 @@
 
 ## Image and Container Runtime
 
-Three upstream images, all `x86_64` and `aarch64`. The root `Dockerfile` wraps `discourse/discourse` to overwrite every CA file a bundled gem ships (Stripe's, for one) with the image's system store wherever it still trusts emSign ECC Root CA - G3; the other two are used unmodified.
+Three unmodified upstream images, all `x86_64` and `aarch64`. Nothing is built from a Dockerfile.
 
 | Image                 | Subcontainer | Role                                                |
 | --------------------- | ------------ | --------------------------------------------------- |
@@ -44,7 +44,7 @@ The Discourse image's command is `/sbin/boot`, which starts runit, so the daemon
 
 A `prepare-app` oneshot runs ahead of the daemon and does four things: invokes the image's own `/etc/runit/1.d/00-ensure-links` to populate `/shared`, chowns the volumes StartOS mounted root-owned, deletes the `docker_manager` plugin, and drops the nginx real-IP outlet described under [Network Access and Interfaces](#network-access-and-interfaces). The first matters most outside the daemon — the entrypoint runs that script and a bare `exec` does not, so in the init chain `public/uploads` and `log/production.log` would be symlinks onto nothing and `rake db:migrate` would die writing the site icon.
 
-Postgres must carry pgvector: Discourse's core migrations need `hstore`, `pg_trgm` and `unaccent`, and the `discourse-ai` plugin that ships inside the image adds `vector`. Stock `postgres` cannot satisfy it. The major version must also match the `postgresql-client` inside the Discourse image.
+Postgres must carry pgvector: Discourse's core migrations need `hstore`, `pg_trgm` and `unaccent`, and the `discourse-ai` plugin that ships inside the image adds `vector`. Stock `postgres` cannot satisfy it. The major version must also match the `postgresql-client` inside the Discourse image, and the image stays on its Debian bookworm variant: the database's text indexes are ordered by that release's glibc collation.
 
 `init` runs a second, short-lived copy of the same three subcontainers — `init-postgres`, `init-valkey`, `init-discourse` — see [Installation and First-Run Flow](#installation-and-first-run-flow).
 
@@ -111,7 +111,7 @@ The image's nginx overwrites `X-Forwarded-For` with the address of its own peer,
 
 That pass takes roughly 40 seconds on a fresh install. Ordinary restarts skip it and reach a serving state in about 15.
 
-The same handler creates the four PostgreSQL extensions and, before compiling, deletes the previous version's assets — the volume outlives the image, and propshaft does not remove what it no longer emits.
+The same handler creates the four PostgreSQL extensions, updates `vector` to the version the pgvector image ships and, before compiling, deletes the previous version's assets — the volume outlives the image, and propshaft does not remove what it no longer emits.
 
 `init` picks the `.local` address as the primary URL when none is stored, so the user can start a fresh install without completing another action first. Discourse's image refuses to boot at all without `DISCOURSE_HOSTNAME` (`/etc/runit/1.d/install-ssl` exits non-zero, and `/etc/runit/1` runs its scripts with `--exit-on-error`), which is why the task raised when there is no `.local` address to pick is `critical`.
 
@@ -184,7 +184,7 @@ Discourse's own backup archives restore too, which is how an existing forum move
 ```yaml
 package_id: discourse
 images:
-  discourse: discourse/discourse + root Dockerfile (gem CA files replaced)
+  discourse: discourse/discourse
   postgres: pgvector/pgvector
   valkey: valkey/valkey
 architectures: [x86_64, aarch64]
