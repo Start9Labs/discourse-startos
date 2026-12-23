@@ -276,10 +276,13 @@ export function precompileCommand(): [string, ...string[]] {
   ]
 }
 
-/** Extensions Discourse's own migrations expect to already exist. */
-export const EXTENSIONS_SQL = ['hstore', 'pg_trgm', 'unaccent', 'vector']
-  .map((e) => `CREATE EXTENSION IF NOT EXISTS ${e};`)
-  .join(' ')
+/** Extensions Discourse's own migrations expect to already exist. A new pgvector image leaves an installed `vector` at its old version. */
+export const EXTENSIONS_SQL = [
+  ...['hstore', 'pg_trgm', 'unaccent', 'vector'].map(
+    (e) => `CREATE EXTENSION IF NOT EXISTS ${e};`,
+  ),
+  'ALTER EXTENSION vector UPDATE;',
+].join(' ')
 
 export function psqlCommand(sql: string): [string, ...string[]] {
   return ['psql', '-U', POSTGRES_USER, '-d', POSTGRES_DB, '-c', sql]
